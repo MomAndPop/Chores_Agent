@@ -1,0 +1,130 @@
+# Chores Agent — MVP Spec
+
+## Problem
+
+Household chores ("call the dentist," "RSVP to the party," "get school
+supplies") get remembered mid-activity, away from a keyboard. Texting each
+other as reminders is lossy — some get done, some get forgotten. Asana alone
+is too heavyweight to reach for in the moment.
+
+## Goal
+
+Capture a chore the instant it's remembered — typed or dictated, from
+laptop or phone — with zero setup friction, and have it land in Asana
+correctly assigned. Later, report it done in natural language and have the
+right task get marked complete, even if the wording doesn't match the
+original.
+
+## Success criteria (MVP)
+
+- [ ] Say/type `create chore <text>` from the phone (via Remote Control) or
+      the laptop and a correctly-named Asana task appears, assigned to the
+      right person (or the agent asks, if it can't tell).
+- [ ] Say/type `complete chore <text>` with wording that doesn't match the
+      original task title, and the agent finds the right open task, confirms
+      the match, and marks it complete.
+- [ ] A fresh `git clone` of this repo + `claude mcp login asana` is enough
+      to get the same behavior on another machine — no undocumented local
+      state required.
+
+## Architecture
+
+**Everything runs locally on the Mac, in a live Claude Code session.**
+No separate app, no hosted service, no background daemon.
+
+- **Local capture**: type directly into Claude Code on the laptop.
+- **Remote capture**: `claude remote-control` on the Mac, paired via
+  `claude.ai/code` or the Claude mobile app. The Mac must stay awake with
+  the session running (no daemon mode) — voice input is the phone's native
+  OS dictation (Siri/Google keyboard) typing into the message box, not a
+  Claude Code voice feature.
+- **Hook** (`.claude/hooks/detect-chore.py`, `UserPromptSubmit`): pure
+  pattern-matching, no Asana calls. Fires only on an explicit prefix, stays
+  silent otherwise. Injects `additionalContext` telling Claude to run the
+  `chore-agent` skill.
+- **Skill** (`.claude/skills/chore-agent/`): owns all the judgment —
+  resolving project/assignee, calling `asana_create_task`, searching +
+  matching + confirming on completion. This is the part expected to change
+  as real usage reveals better rules, so it's kept as editable markdown,
+  not buried in the hook script.
+- **MCP**: Asana server declared in tracked `.mcp.json` (project scope, URL
+  only, no secrets). OAuth is per-user/per-machine and approved via
+  `.claude/settings.local.json` (gitignored).
+
+## Triggers
+
+Both are **explicit prefixes**, matched case-insensitively at the start of
+the message, optionally followed by `:`. No fuzzy/implicit detection —
+deliberate choice for reliability and to keep the hook cheap and
+predictable (see "Cost design" below).
+
+| Trigger | Example | Behavior |
+|---|---|---|
+| `create chore <text>` | `create chore: call the dentist` | New Asana task |
+| `complete chore <text>` | `complete chore doctor called, appointment fixed` | Find + confirm + mark an existing open task complete |
+
+## Assignment model
+
+- Shared family Asana workspace, named **"My workspace"** (gid
+  `1216472083009546`) in Asana, accessed via the shared family login
+  `aiagentshetty@gmail.com`.
+- Both the user and her husband have been invited to and have accepted
+  membership in this workspace as separate Asana users — so tasks can
+  carry a real per-person `assignee`, enabling proper "my tasks" views on
+  both sides. (No separate paid accounts needed — standard Asana
+  multi-member usage.)
+- Assignment rules (which chore types go to whom) live in the skill file,
+  supplied by the user and edited over time.
+- **Fallback**: if a chore doesn't match any documented rule, or the Asana
+  project isn't already known, the agent asks — it never guesses.
+
+## Completion matching
+
+- Completion phrasing will rarely match the original task title.
+- The skill searches open (incomplete) tasks in the known project(s),
+  proposes the best semantic match, and **confirms with the user before
+  marking anything complete**. A wrong auto-completion is worse than a
+  missed one.
+
+## Cost design
+
+- Sporadic, hours-apart usage means prompt caching provides ~no benefit
+  (cache TTL tops out at 1 hour; gaps routinely exceed that) — confirmed,
+  not assumed.
+- Because caching won't help, minimizing what gets resent on every capture
+  matters more, not less: keep sessions short/cleared rather than letting
+  one session accumulate a full day's history, and keep only the Asana MCP
+  server loaded in this session (fewer tool schemas resent per turn).
+- Explicit trigger prefixes (vs. firing on every message) bound how often
+  the model has to reason about "is this a chore" at all.
+
+## Environment notes
+
+- Local machine had no `jq`, a broken system `python3` (missing Xcode
+  Command Line Tools — fixed via `xcode-select --install`), and no `node`.
+  Hook is written in Python now that `python3` works cleanly.
+- Repo: `~/projects/chores-agent`, remote `MomAndPop/Chores_Agent` on
+  GitHub (currently empty — nothing pushed yet).
+
+## Open items (blocking full functionality)
+
+- [x] Add husband as a member of the shared Asana workspace (both accepted,
+      joined **"My workspace"**).
+- [x] Get the chore-type → person assignment rules list (recorded in
+      `.claude/skills/chore-agent/SKILL.md`).
+- [x] Resolve Bhupesh's and Bhavna's Asana user GIDs (recorded in
+      `.claude/skills/chore-agent/SKILL.md`; disambiguated against Asana's
+      member list since Bhupesh has two accounts in the workspace).
+- [x] Confirm the default Asana project: **Shetty Seshadri chores**
+      (gid `1216474324733338`), recorded in
+      `.claude/skills/chore-agent/SKILL.md`.
+- [x] Asana MCP OAuth approved (`claude mcp login asana` completed).
+
+## Explicitly out of scope for MVP
+
+- A separate hosted app or background daemon — Claude Code itself is the
+  agent.
+- Native voice mode inside Claude Code — relying on the phone's OS-level
+  dictation instead.
+- Reminders/notifications beyond what Asana already provides.
+- Multi-workspace support.
