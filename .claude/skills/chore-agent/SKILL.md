@@ -15,6 +15,11 @@ step 3 of "Creating a chore" below: make a best-guess assignment rather
 than asking, and flag the guess back to the user. Completion matches are
 handled differently: see "Completing a chore" below.
 
+Task creation itself is pre-authorized — don't ask the user for permission
+before creating a task. (This doesn't apply to genuinely ambiguous input,
+e.g. an unresolved project or unclear multi-chore splitting, which still
+follow the rules above.)
+
 ## Creating a chore
 
 Input: raw chore text (e.g. "call the dentist"), which may describe more
