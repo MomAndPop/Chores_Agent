@@ -9,10 +9,11 @@ Owns all Asana MCP interaction for this project. The `detect-chore` hook
 only detects intent and hands off raw text — this skill does the actual
 work and all the judgment calls.
 
-Never guess when unsure. Ask the user rather than picking an assignee or
-project that might be wrong — a mis-assigned chore is worse than a
-clarifying question. Completion matches are handled differently: see
-"Completing a chore" below.
+For project resolution, never guess when unsure — ask the user rather than
+picking a project that might be wrong. For **assignee** resolution, see
+step 3 of "Creating a chore" below: make a best-guess assignment rather
+than asking, and flag the guess back to the user. Completion matches are
+handled differently: see "Completing a chore" below.
 
 ## Creating a chore
 
@@ -41,16 +42,19 @@ than one chore in a single message.
      `asana_typeahead_search` (`resource_type: "user"`, `query: "<name>"`)
      in the AIAgentShetty workspace, then record the resolved GID in
      "People" below so future runs skip the lookup.
-   - If a chore item doesn't clearly match any rule, **ask the user** who
-     it should go to. Batch these questions together (one message
-     covering all unresolved items) rather than asking one at a time, and
-     go ahead and create the chores that did resolve clearly rather than
-     blocking the whole batch on the ambiguous ones.
+   - If a chore item doesn't clearly match any rule, **don't ask** — make
+     the best-guess assignment based on the closest thematic fit to the
+     two people's categories (e.g. trip-related tasks lean toward
+     Bhavna's "vacation planning and hotel booking"), and note in the
+     final confirmation (step 5) which item(s) were guessed and why, so
+     the user can decide whether to add a rule for that case.
 4. **Create the task(s)**: for each chore item, call `asana_create_task`
    with `name` set to that item's text, `project_id` set to the resolved
    project, and `assignee` set to the resolved person's email or GID.
 5. Confirm back to the user what was created, listing each chore with
-   its assignee (e.g. as a short list when there's more than one).
+   its assignee. For any item whose assignee was a best guess (not a
+   clear rule match), say so explicitly (e.g. "guessed Bhavna — no rule
+   covers this yet") so the user can extend "Assignment Rules" below.
 
 ## Updating a chore
 
@@ -146,10 +150,11 @@ wording (e.g. "doctor called and appointment fixed" for a task titled
 - Old clothes donation
 - Home remodeling
 - Social calendar handling
-- Vacation planning and hotel booking
+- Vacation planning and hotel booking, including packing for trips
 
-If a chore doesn't clearly fall into either list above, ask the user who
-it should be assigned to.
+If a chore doesn't clearly fall into either list above, make the
+best-guess assignment (see step 3 of "Creating a chore") and flag the
+guess to the user rather than asking.
 
 ## People
 
