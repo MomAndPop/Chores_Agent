@@ -97,8 +97,14 @@ can be extended over time via `update chore` without renaming the task.
   multi-member usage.)
 - Assignment rules (which chore types go to whom) live in the skill file,
   supplied by the user and edited over time.
-- **Fallback**: if a chore doesn't match any documented rule, or the Asana
-  project isn't already known, the agent asks — it never guesses.
+- **Fallback — project**: if the Asana project isn't already known, the
+  agent asks rather than guessing.
+- **Fallback — assignee**: if a chore doesn't match any documented
+  assignment rule, the agent does **not** ask — it makes a best-guess
+  assignment based on the closest thematic fit and flags the guess in its
+  confirmation, so the user can decide whether to add a rule for that
+  case. (Changed from the original "always ask" design once real usage
+  showed clarifying questions were more friction than a flagged guess.)
 
 ## Completion matching
 
