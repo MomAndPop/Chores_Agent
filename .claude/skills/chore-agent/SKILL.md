@@ -151,6 +151,7 @@ wording (e.g. "doctor called and appointment fixed" for a task titled
 - Home remodeling
 - Social calendar handling
 - Vacation planning and hotel booking, including packing for trips
+- Plant care and gardening
 
 If a chore doesn't clearly fall into either list above, make the
 best-guess assignment (see step 3 of "Creating a chore") and flag the
