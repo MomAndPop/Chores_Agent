@@ -4,9 +4,15 @@ import re
 import sys
 
 TRIGGER_RE = re.compile(
-    r"^\s*(create chore|complete chore)\s*:?\s*(.*)$",
+    r"^\s*(create chore|update chore|complete chore)\s*:?\s*(.*)$",
     re.IGNORECASE | re.DOTALL,
 )
+
+ACTIONS = {
+    "create chore": "CREATE a new chore",
+    "update chore": "UPDATE an existing chore",
+    "complete chore": "COMPLETE an existing chore",
+}
 
 
 def main():
@@ -18,7 +24,7 @@ def main():
         return
 
     trigger, text = match.group(1).lower(), match.group(2).strip()
-    action = "CREATE a new chore" if trigger == "create chore" else "COMPLETE an existing chore"
+    action = ACTIONS[trigger]
 
     additional_context = (
         f'This message starts with the "{trigger}" trigger. '

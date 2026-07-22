@@ -61,7 +61,17 @@ predictable (see "Cost design" below).
 | Trigger | Example | Behavior |
 |---|---|---|
 | `create chore <text>` | `create chore: call the dentist` | New Asana task |
+| `update chore <text>` | `update chore: make idli rice/murmura a grocery chore for 7/12` | Find the matching existing task and apply changes (rename, due date, reassignment, or grocery-list edits) |
 | `complete chore <text>` | `complete chore doctor called, appointment fixed` | Find + confirm + mark an existing open task complete |
+
+`create chore` text may list multiple chores (comma- or "and"-separated,
+e.g. `create chore: buy groceries, call doctor, rsvp to party`) — the skill
+splits these into separate items and creates one Asana task per chore,
+each triaged to its own assignee.
+
+Grocery chores use a stable task title ("Grocery shopping") with the
+specific items needed tracked as a list in the task's notes, so the list
+can be extended over time via `update chore` without renaming the task.
 
 ## Assignment model
 
