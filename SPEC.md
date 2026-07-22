@@ -17,9 +17,10 @@ original.
 
 ## Success criteria (MVP)
 
-- [ ] Say/type `create chore <text>` from the phone (via Remote Control) or
-      the laptop and a correctly-named Asana task appears, assigned to the
-      right person (or the agent asks, if it can't tell).
+- [ ] Say/type `create chore <text>` from the phone (via a Claude Code
+      Remote cloud session) or the laptop and a correctly-named Asana task
+      appears, assigned to the right person (or the agent asks, if it
+      can't tell).
 - [ ] Say/type `complete chore <text>` with wording that doesn't match the
       original task title, and the agent finds the right open task, confirms
       the match, and marks it complete.
@@ -29,15 +30,22 @@ original.
 
 ## Architecture
 
-**Everything runs locally on the Mac, in a live Claude Code session.**
-No separate app, no hosted service, no background daemon.
+**No separate app, no hosted service, no background daemon** — the agent is
+just Claude Code running against this repo, either on the Mac or in a
+Claude Code Remote cloud session.
 
-- **Local capture**: type directly into Claude Code on the laptop.
-- **Remote capture**: `claude remote-control` on the Mac, paired via
-  `claude.ai/code` or the Claude mobile app. The Mac must stay awake with
-  the session running (no daemon mode) — voice input is the phone's native
-  OS dictation (Siri/Google keyboard) typing into the message box, not a
-  Claude Code voice feature.
+- **Local capture**: type directly into Claude Code on the laptop, running
+  against a local clone of this repo.
+- **Remote capture**: open a Claude Code Remote session from `claude.ai/code`
+  or the Claude mobile app, pointed at this repo. Each session gets its own
+  ephemeral cloud sandbox that clones the repo fresh from GitHub — it does
+  **not** pair to or depend on a session running on the Mac (no
+  `claude remote-control`), and the Mac does not need to stay awake. The
+  sandbox is reclaimed after a period of inactivity; that's fine because
+  capture only makes Asana API calls, not local file changes that would
+  need to persist between sessions. Voice input is still the phone's
+  native OS dictation (Siri/Google keyboard) typing into the message box,
+  not a Claude Code voice feature.
 - **Hook** (`.claude/hooks/detect-chore.py`, `UserPromptSubmit`): pure
   pattern-matching, no Asana calls. Fires only on an explicit prefix, stays
   silent otherwise. Injects `additionalContext` telling Claude to run the
@@ -48,8 +56,12 @@ No separate app, no hosted service, no background daemon.
   as real usage reveals better rules, so it's kept as editable markdown,
   not buried in the hook script.
 - **MCP**: Asana server declared in tracked `.mcp.json` (project scope, URL
-  only, no secrets). OAuth is per-user/per-machine and approved via
-  `.claude/settings.local.json` (gitignored).
+  only, no secrets). On the laptop, OAuth is per-machine, approved via
+  `claude mcp login asana` and stored in `.claude/settings.local.json`
+  (gitignored). In a Claude Code Remote cloud session there's no
+  persistent local machine to hold that state between ephemeral sandboxes,
+  so the Asana connector is instead authorized once via claude.ai
+  connector settings (account-level).
 
 ## Triggers
 
