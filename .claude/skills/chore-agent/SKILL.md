@@ -146,6 +146,7 @@ wording (e.g. "doctor called and appointment fixed" for a task titled
 - Household repairs
 - Grocery shopping
 - Buying household items
+- Childcare and feeding (e.g. giving the kids milk/food)
 
 **Bhavna Iyengar** — assign chores about:
 - School-related items for the children (Advaith or Bhumi), including
